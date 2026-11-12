@@ -20,7 +20,7 @@ if g:has_plugin_manager
   Plug 'jasonccox/vim-wayland-clipboard'
   " Background shell commands
   Plug 'tpope/vim-dispatch'
-  " Autocomplete
+  " Autocomplete / LSP
   Plug 'prabirshrestha/async.vim'
   Plug 'prabirshrestha/vim-lsp'
   " Javascript
@@ -118,6 +118,15 @@ set showcmd               " shows currently entered command
 set laststatus=2          " all windows have status lines
 set statusline=\ %f%y%m%r%h\ %w\ L:\ %l\/%L\ C:\ %c
 set nohlsearch
+set redrawtime=3000     " if a rogue syntax pattern blows the paint budget, give up on it after 3s (was 20s: one bad pattern froze every paint for 20s)
+set regexpengine=1      " force the NFA regexp engine: the Go syntax's lookaround patterns force the old backtracking engine, which was sampled doing exponential regtry recursion for 20s+ per paint on this machine
+" The Go syntax shipped with both vim and vim-go ends with 'syn sync minlines=500',
+" which makes the syntax engine resync up to 500 lines back on every paint. Cap
+" that scan: 50/100 lines is plenty for Go and keeps painting cheap on big files.
+augroup fast_go_syntax
+  autocmd!
+  autocmd Syntax go syn sync minlines=50 maxlines=100
+augroup end
 hi Folded ctermbg=black
 
 if has('gui_running')
@@ -306,7 +315,7 @@ endif
 
 " > Go LSP
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-if executable('gopls') || executable(expand('~/go/bin/gopls'))
+if (executable('gopls') || executable(expand('~/go/bin/gopls')))
   augroup lsp_go
     autocmd!
     autocmd User lsp_setup call lsp#register_server({
@@ -315,7 +324,8 @@ if executable('gopls') || executable(expand('~/go/bin/gopls'))
           \ 'allowlist': ['go'],
           \ 'config': {
           \   'gopls': {
-          \     'staticcheck': v:true,
+          \     'staticcheck': v:false,
+          \     'directoryFilters': ['-build', '-.tools'],
           \     'analyses': {
           \       'unusedparams': v:true,
           \       'shadow': v:true,
