@@ -302,15 +302,21 @@ endif
 
 " > Python LSP
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-if executable('pyright-langserver')
-  augroup lsp_python
+if executable('ty')
+  augroup lsp_ty_setup
     autocmd!
     autocmd User lsp_setup call lsp#register_server({
-          \ 'name': 'pyright',
-          \ 'cmd': {server_info->['pyright-langserver', '--stdio']},
-          \ 'allowlist': ['python'],
-          \ })
-  augroup end
+        \ 'name': 'ty',
+        \ 'cmd': {server_info->['ty', 'server']},
+        \ 'allowlist': ['python'],
+        \ 'root_uri': {server_info->lsp#utils#path_to_uri(
+        \   lsp#utils#find_nearest_parent_file_directory(
+        \     lsp#utils#get_buffer_path(),
+        \     ['pyproject.toml', 'ty.toml', '.git']
+        \   )
+        \ )},
+        \ })
+  augroup END
 endif
 
 " > Go LSP
